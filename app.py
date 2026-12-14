@@ -15,146 +15,55 @@ st.set_page_config(
     layout="wide"
 )
 
-
 # ==============================================
-# LOAD DATA
+# LOAD ALL FILES FROM REPOSITORY ROOT
 # ==============================================
 
-root_folder = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.abspath(__file__))
 
-normal_file = os.path.join(
-    root_folder,
-    "SmartBMS_Normal_Dataset.csv"
-)
+def load_csv(filename):
+    path = os.path.join(ROOT, filename)
 
-fault_file = os.path.join(
-    root_folder,
-    "SmartBMS_Fault_Dataset.csv"
-)
+    if not os.path.exists(path):
+        st.error(f"Missing file: {filename}")
+        st.stop()
 
-data = pd.read_csv(normal_file)
-fault_data = pd.read_csv(fault_file)
+    return pd.read_csv(path)
+
+
+def load_model(filename):
+    path = os.path.join(ROOT, filename)
+
+    if not os.path.exists(path):
+        st.error(f"Missing model file: {filename}")
+        st.stop()
+
+    try:
+        return joblib.load(path)
+    except Exception as error:
+        st.error(f"Could not load {filename}: {error}")
+        st.stop()
+
+
+# Main datasets
+data = load_csv("SmartBMS_Normal_Dataset.csv")
+fault_data = load_csv("SmartBMS_Fault_Dataset.csv")
+
+# Fault detection model
+fault_model = load_model("SmartBMS_RandomForest_Model.joblib")
+feature_columns = load_model("SmartBMS_Feature_Columns.joblib")
+
+# Balancing datasets
+threshold_data = load_csv("Threshold_Balancing_Results.csv")
+predictive_data = load_csv("Predictive_Balancing_Results.csv")
+balancing_comparison = load_csv("Balancing_Performance_Comparison.csv")
+
+# Predictive model and metrics
+predictive_model = load_model("SmartBMS_Predictive_RF_Model.joblib")
+predictive_features = load_model("SmartBMS_Predictive_Features.joblib")
+predictive_metrics = load_csv("Predictive_Model_Performance.csv")
+
 latest = data.iloc[-1]
-
-fault_model = joblib.load(
-    os.path.join(
-        root_folder,
-        "SmartBMS_RandomForest_Model.joblib"
-    )
-)
-
-feature_columns = joblib.load(
-    os.path.join(
-        root_folder,
-        "SmartBMS_Feature_Columns.joblib"
-    )
-)
-
-# ==============================================
-# LOAD BALANCING RESULTS AND PREDICTIVE MODEL
-# ==============================================
-
-balancing_folder = root_folder
-predictive_model_folder = root_folder
-
-threshold_data = pd.read_csv(
-    os.path.join(
-        balancing_folder,
-        "Threshold_Balancing_Results.csv"
-    )
-)
-
-predictive_data = pd.read_csv(
-    os.path.join(
-        balancing_folder,
-        "Predictive_Balancing_Results.csv"
-    )
-)
-
-balancing_comparison = pd.read_csv(
-    os.path.join(
-        balancing_folder,
-        "Balancing_Performance_Comparison.csv"
-    )
-)
-
-predictive_model = joblib.load(
-    os.path.join(
-        predictive_model_folder,
-        "SmartBMS_Predictive_RF_Model.joblib"
-    )
-)
-
-predictive_features = joblib.load(
-    os.path.join(
-        predictive_model_folder,
-        "SmartBMS_Predictive_Features.joblib"
-    )
-)
-
-predictive_metrics = pd.read_csv(
-    os.path.join(
-        predictive_model_folder,
-        "Predictive_Model_Performance.csv"
-    )
-)
-
-
-# ==============================================
-# LOAD BALANCING RESULTS AND PREDICTIVE MODEL
-# ==============================================
-
-balancing_folder = os.path.join(
-    root_folder,
-    "Balancing_Results"
-)
-
-predictive_model_folder = os.path.join(
-    balancing_folder,
-    "Predictive_Models"
-)
-
-threshold_data = pd.read_csv(
-    os.path.join(
-        balancing_folder,
-        "Threshold_Balancing_Results.csv"
-    )
-)
-
-predictive_data = pd.read_csv(
-    os.path.join(
-        balancing_folder,
-        "Predictive_Balancing_Results.csv"
-    )
-)
-
-balancing_comparison = pd.read_csv(
-    os.path.join(
-        balancing_folder,
-        "Balancing_Performance_Comparison.csv"
-    )
-)
-
-predictive_model = joblib.load(
-    os.path.join(
-        predictive_model_folder,
-        "SmartBMS_Predictive_RF_Model.joblib"
-    )
-)
-
-predictive_features = joblib.load(
-    os.path.join(
-        predictive_model_folder,
-        "SmartBMS_Predictive_Features.joblib"
-    )
-)
-
-predictive_metrics = pd.read_csv(
-    os.path.join(
-        predictive_model_folder,
-        "Predictive_Model_Performance.csv"
-    )
-)
 
 # ==============================================
 # SIDEBAR NAVIGATION
@@ -216,12 +125,7 @@ if page == "Overview":
     st.subheader("Battery Cell SOC")
 
     soc_values = pd.DataFrame({
-        "Cell": [
-            "Cell 1",
-            "Cell 2",
-            "Cell 3",
-            "Cell 4"
-        ],
+        "Cell": ["Cell 1", "Cell 2", "Cell 3", "Cell 4"],
         "SOC": [
             latest["Cell_1_SOC"] * 100,
             latest["Cell_2_SOC"] * 100,
@@ -255,6 +159,7 @@ if page == "Overview":
     )
 
     st.plotly_chart(fig, use_container_width=True)
+
 
 # ==============================================
 # PAGE 2 - CELL MONITORING
@@ -327,6 +232,7 @@ elif page == "Cell Monitoring":
 
     st.dataframe(cell_table, use_container_width=True)
 
+
 # ==============================================
 # PAGE 3 - FAULT DETECTION
 # ==============================================
@@ -370,21 +276,18 @@ elif page == "Fault Detection":
     )
 
     for i in range(1, 5):
-
         input_values[f"Cell_{i}_SOC"] = st.number_input(
             f"Cell {i} SOC",
             value=float(latest[f"Cell_{i}_SOC"])
         )
 
     for i in range(1, 5):
-
         input_values[f"Cell_{i}_Voltage"] = st.number_input(
             f"Cell {i} Voltage (V)",
             value=float(latest[f"Cell_{i}_Voltage"])
         )
 
     for i in range(1, 5):
-
         input_values[f"Cell_{i}_Temperature"] = st.number_input(
             f"Cell {i} Temperature (°C)",
             value=float(latest[f"Cell_{i}_Temperature"])
@@ -417,9 +320,7 @@ elif page == "Fault Detection":
 
     if st.button("Predict Battery Condition"):
 
-        input_df = pd.DataFrame(
-            [input_values]
-        )
+        input_df = pd.DataFrame([input_values])
 
         input_df = input_df[feature_columns]
 
@@ -428,6 +329,7 @@ elif page == "Fault Detection":
         st.success(
             f"Predicted Battery Condition: {prediction}"
         )
+
 
 # ==============================================
 # PAGE 4 - PREDICTIVE BALANCING
@@ -449,7 +351,6 @@ elif page == "Predictive Balancing":
 
     st.subheader("Predictive Model Performance")
 
-    # Convert vertical CSV metrics into a dictionary
     metric_values = dict(
         zip(
             predictive_metrics["Metric"],
@@ -461,17 +362,17 @@ elif page == "Predictive Balancing":
 
     col1.metric(
         "MAE",
-        f"{metric_values['MAE']:.6f}"
+        f"{float(metric_values['MAE']):.6f}"
     )
 
     col2.metric(
         "RMSE",
-        f"{metric_values['RMSE']:.6f}"
+        f"{float(metric_values['RMSE']):.6f}"
     )
 
     col3.metric(
         "R² Score",
-        f"{metric_values['R2']:.4f}"
+        f"{float(metric_values['R2']):.4f}"
     )
 
     st.subheader("Balancing Operations")
@@ -520,10 +421,7 @@ elif page == "Predictive Balancing":
         yaxis_title="SOC Difference"
     )
 
-    st.plotly_chart(
-        fig,
-        use_container_width=True
-    )
+    st.plotly_chart(fig, use_container_width=True)
 
     st.subheader("Balancing Performance Comparison")
 
@@ -531,6 +429,7 @@ elif page == "Predictive Balancing":
         balancing_comparison,
         use_container_width=True
     )
+
 
 # ==============================================
 # PAGE 5 - SAFETY AND PROTECTION
@@ -585,6 +484,7 @@ elif page == "Safety & Protection":
         "Maximum Cell Voltage",
         f"{max(latest[f'Cell_{i}_Voltage'] for i in range(1, 5)):.2f} V"
     )
+
 
 # ==============================================
 # PAGE 6 - REPORTS
@@ -643,6 +543,7 @@ elif page == "Reports":
         mime="text/csv"
     )
 
+
 # ==============================================
 # FOOTER
 # ==============================================
@@ -653,4 +554,3 @@ st.caption(
     "Smart BMS | Safety-Aware Predictive Cell Balancing "
     "and Fault Detection Framework | MLDL Course Project"
 )
-
