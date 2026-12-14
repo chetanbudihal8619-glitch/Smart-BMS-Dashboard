@@ -15,14 +15,12 @@ st.set_page_config(
     layout="wide"
 )
 
+
 # ==============================================
 # LOAD DATA
 # ==============================================
 
-root_folder = (
-    "/content/drive/MyDrive/Colab Notebooks/"
-    "SmartBMS_Frontend_Data"
-)
+root_folder = os.path.dirname(os.path.abspath(__file__))
 
 normal_file = os.path.join(
     root_folder,
@@ -34,29 +32,73 @@ fault_file = os.path.join(
     "SmartBMS_Fault_Dataset.csv"
 )
 
-model_folder = os.path.join(
-    root_folder,
-    "ML_Models"
-)
-
 data = pd.read_csv(normal_file)
 fault_data = pd.read_csv(fault_file)
-
 latest = data.iloc[-1]
 
 fault_model = joblib.load(
     os.path.join(
-        model_folder,
+        root_folder,
         "SmartBMS_RandomForest_Model.joblib"
     )
 )
 
 feature_columns = joblib.load(
     os.path.join(
-        model_folder,
+        root_folder,
         "SmartBMS_Feature_Columns.joblib"
     )
 )
+
+# ==============================================
+# LOAD BALANCING RESULTS AND PREDICTIVE MODEL
+# ==============================================
+
+balancing_folder = root_folder
+predictive_model_folder = root_folder
+
+threshold_data = pd.read_csv(
+    os.path.join(
+        balancing_folder,
+        "Threshold_Balancing_Results.csv"
+    )
+)
+
+predictive_data = pd.read_csv(
+    os.path.join(
+        balancing_folder,
+        "Predictive_Balancing_Results.csv"
+    )
+)
+
+balancing_comparison = pd.read_csv(
+    os.path.join(
+        balancing_folder,
+        "Balancing_Performance_Comparison.csv"
+    )
+)
+
+predictive_model = joblib.load(
+    os.path.join(
+        predictive_model_folder,
+        "SmartBMS_Predictive_RF_Model.joblib"
+    )
+)
+
+predictive_features = joblib.load(
+    os.path.join(
+        predictive_model_folder,
+        "SmartBMS_Predictive_Features.joblib"
+    )
+)
+
+predictive_metrics = pd.read_csv(
+    os.path.join(
+        predictive_model_folder,
+        "Predictive_Model_Performance.csv"
+    )
+)
+
 
 # ==============================================
 # LOAD BALANCING RESULTS AND PREDICTIVE MODEL
